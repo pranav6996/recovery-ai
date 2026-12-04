@@ -1,0 +1,78 @@
+{% extends "recovery/base.html" %}
+{% load desk_tags %}
+{% block content %}
+  <div class="heading">
+    <div>
+      <div class="eyebrow"><span class="line"></span>Payment operations</div>
+      <h1>Recovery desk</h1>
+      <p>Track failed payments and review the agent’s next action.</p>
+    </div>
+    <a class="btn primary" href="{% url 'new_case' %}"><b aria-hidden="true">+</b> New case</a></div>
+  <section class="cards" aria-label="Case totals">
+    {% for label,count,filter,style in cards %}<a class="metric {{ style }}" href="?state={{ filter }}">
+      <div class="metric-top"><span>{{ label }}</span><span class="glyph" aria-hidden="true">{% if style == 'all' %}▤{% elif style == 'approval' %}◇{% elif style == 'event' %}◷{% else %}✓{% endif %}</span></div>
+      <strong>{{ count }}</strong></a>
+    {% endfor %}
+  </section>
+  <div class="columns">
+    <section class="box queue">
+      <div class="boxhead">
+        <h2>Case queue</h2>
+        <span class="muted">{{ cases.paginator.count }} case{{ cases.paginator.count|pluralize }}</span></div>
+      <form class="filters" method="get">
+        <input type="search" name="q" value="{{ q }}" placeholder="Search payment reference" aria-label="Search payment reference">
+        <select name="state" aria-label="Case status">
+          <option value="">All statuses</option>
+          {% for value,label in states %}
+            <option value="{{ value }}" {% if state == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}</select>
+        <button class="btn">Filter</button>
+        {% if q or state %}<a class="plain" href="/">Clear</a>
+        {% endif %}</form>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Payment</th>
+              <th>Amount</th>
+              <th>Case status</th>
+              <th><span class="sr">Open</span></th>
+            </tr>
+          </thead>
+          <tbody>{% for c in cases %}
+            <tr>
+              <td><a class="reference" href="{% url 'case' c.id %}">{{ c.payment_ref }}</a><small>{{ c.failure_reason|human }}</small></td>
+              <td class="money">{{ c|amount }}</td>
+              <td><span class="pill {{ c.state }}"><i></i>{{ c.state|human }}</span></td>
+              <td><a class="arrow" aria-label="Open {{ c.payment_ref }}" href="{% url 'case' c.id %}">↗</a></td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="empty">No cases match this view.</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      {% if cases.has_other_pages %}
+        <div class="pagination">{% if cases.has_previous %}<a href="?q={{ q|urlencode }}&amp;state={{ state }}&amp;page={{ cases.previous_page_number }}">Previous</a>
+        {% endif %}<span>Page {{ cases.number }} of {{ cases.paginator.num_pages }}</span>{% if cases.has_next %}<a href="?q={{ q|urlencode }}&amp;state={{ state }}&amp;page={{ cases.next_page_number }}">Next</a>
+        {% endif %}</div>
+      {% endif %}</section>
+    <aside>
+      <section class="box">
+        <div class="boxhead">
+          <h2>Recent activity</h2>
+        </div>
+        <div class="rail">{% for e in recent %}
+          <div class="entry"><span class="dot"></span>
+            <div><a href="{% url 'case' e.case_id %}" class="reference">{{ e.case.payment_ref }}</a>
+              <p>{{ e.detail }}</p>
+              <small>{{ e.created_at|date:"M j · H:i" }} UTC</small></div>
+          </div>
+        {% empty %}
+          <p>Case events will appear here.</p>
+        {% endfor %}</div>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

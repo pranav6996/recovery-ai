@@ -1,0 +1,133 @@
+{% extends "recovery/base.html" %}
+{% load desk_tags %}
+{% block title %}{{ case.payment_ref }}{% endblock %}
+{% block content %}
+  <a class="back" href="/">← Recovery desk</a>
+  <div class="heading compact">
+    <div>
+      <div class="eyebrow">Payment case</div>
+      <h1>{{ case.payment_ref }}</h1>
+      <p>{{ case|amount }} <span class="sep">/</span> {{ case.failure_reason|human }}</p>
+    </div>
+    <span class="pill {{ case.state }}"><i></i>{{ case.state|human }}</span></div>
+  <div class="columns detail">
+    <div class="stack">
+      <section class="box">
+        <div class="boxhead">
+          <h2>Latest decision</h2>
+          {% if latest %}<span class="tag">{{ latest.source|capfirst }} planner</span>
+          {% endif %}</div>
+        <div class="pad">
+          {% if latest %}
+            <h3>{{ latest.action|human }}</h3>
+            <p>{{ latest.reason }}</p>
+            <div class="facts">
+              <div><small>Confidence</small><strong>{{ latest.confidence|percent }}</strong></div>
+              <div><small>Decision status</small><strong>{{ latest.status|human }}</strong></div>
+            </div>
+            <h4>Supporting facts</h4>
+            <dl>{% for key,val in latest.evidence.items %}
+              <dt>{{ key|human }}</dt>
+              <dd>{{ val|fact }}</dd>
+            {% endfor %}</dl>
+            {% if latest.status == "pending" %}
+              <form class="actions" method="post" action="{% url 'review' latest.id %}">{% csrf_token %}
+                <button name="decision" value="approve" class="btn primary">Approve action</button>
+                <button name="decision" value="reject" class="btn">Reject</button>
+              </form>
+            {% endif %}
+          {% else %}
+            <p>No proposal recorded. See the case history for planning events.</p>
+          {% endif %}
+          {% for d in decisions %}
+            {% if d.status == "uncertain" and d.action != "retry_payment" %}
+              <form class="actions" method="post" action="{% url 'reconcile' d.id %}">{% csrf_token %}
+                <div>
+                  <label for="outcome-{{ d.id }}">Verified provider outcome · {{ d.action|human }}</label>
+                  <select id="outcome-{{ d.id }}" required name="outcome">
+                    <option value="">Select verified outcome</option>
+                    <option value="accepted">Accepted by provider</option>
+                    <option value="undelivered">Confirmed undelivered</option>
+                  </select>
+                </div>
+                <button class="btn">Record outcome</button>
+              </form>
+            {% endif %}{% endfor %}
+          {% if case.state == "manual_review" %}
+            <form class="actions" method="post" action="{% url 'manual' case.id %}">{% csrf_token %}
+              <input type="hidden" name="version" value="{{ case.version }}">
+              <button name="operation" value="replan" class="btn">Re-evaluate</button>
+              <button name="operation" value="close" class="btn">Close case</button>
+            </form>
+          {% endif %}
+        </div>
+      </section>
+      <section class="box">
+        <div class="boxhead">
+          <h2>Case history</h2>
+          <span class="muted">Newest first</span></div>
+        <div class="rail">{% for e in timeline %}
+          <div class="entry"><span class="dot"></span>
+            <div><strong>{{ e.detail }}</strong><small>{{ e.created_at|date:"M j, Y · H:i:s" }} UTC · {{ e.actor }}</small></div>
+          </div>
+        {% endfor %}</div>
+      </section>
+      {% if decisions|length > 1 %}
+        <details class="box">
+          <summary>Decision history ({{ decisions|length }})</summary>
+          <div class="pad">{% for d in decisions %}
+            <p><strong>{{ d.action|human }}</strong> · {{ d.status|human }} · {{ d.confidence|percent }}<br><small>{{ d.reason }}</small></p>
+          {% endfor %}</div>
+        </details>
+      {% endif %}</div>
+    <aside class="stack">
+      <section class="box">
+        <div class="boxhead">
+          <h2>Case details</h2>
+        </div>
+        <div class="pad">
+          <dl>
+            {% if case.transaction_history %}
+              <dt>Transaction history</dt>
+              <dd>{{ case.transaction_history|fact }}</dd>
+            {% endif %}
+            <dt>Prior payments</dt>
+            <dd>{{ case.previous_successes }}</dd>
+            <dt>Retries used</dt>
+            <dd>{{ case.retry_count }} / 3</dd>
+            <dt>Customer response</dt>
+            <dd>{{ case.customer_response|human }}</dd>
+            <dt>Retry authorization</dt>
+            <dd>{{ case.retry_authorized|yesno:"Granted,Missing" }}</dd>
+            <dt>Contact permission</dt>
+            <dd>{{ case.contact_allowed|yesno:"Granted,Missing" }}</dd>
+            <dt>Opted out</dt>
+            <dd>{{ case.opted_out|yesno:"Yes,No" }}</dd>
+          </dl>
+        </div>
+      </section>
+      {% if gateway == "sandbox" and case.state != "recovered" %}
+        <section class="box">
+          <div class="boxhead">
+            <h2>Simulate an event</h2>
+          </div>
+          <form class="pad" action="{% url 'simulate' case.id %}" method="post">{% csrf_token %}
+            <label for="event">Sandbox outcome</label>
+            <select id="event" name="event">
+              <option value="payment.succeeded">Payment received</option>
+              {% if attempt %}
+                <option value="payment.failed">Retry failed</option>
+              {% endif %}
+              <option value="method.updated">Payment method updated</option>
+              <option value="funds.available">Funds available</option>
+              <option value="customer.promised_payment">Customer promised payment</option>
+              <option value="customer.opted_out">Customer opted out</option>
+            </select>
+            <input type="hidden" name="sequence" value="{{ case.sequence|add:1 }}">
+            <input type="hidden" name="attempt" value="{{ attempt.id }}">
+            <button class="btn full">Apply event</button>
+          </form>
+        </section>
+      {% endif %}</aside>
+  </div>
+{% endblock %}

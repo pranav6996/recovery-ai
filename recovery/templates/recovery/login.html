@@ -1,0 +1,18 @@
+{% extends "recovery/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+  <section class="login box"><span class="eyebrow">Reviewer access</span>
+    <h1>Sign in</h1>
+    <form method="post">{% csrf_token %}
+      {% if form.errors %}
+        <div role="alert" class="notice">Check your username and password.</div>
+      {% endif %}
+      <label for="id_username">Username</label>
+      {{ form.username }}<label for="id_password">Password</label>
+      {{ form.password }}{% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+      <button class="btn primary">Sign in to recovery desk</button>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,3 @@
+-r requirements-test.txt
+deepeval==3.9.9
+google-genai>=1.47,<3

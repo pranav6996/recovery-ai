@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Recovery desk{% endblock %} · RecoverAI</title>
+    <link rel="stylesheet" href="{% static 'recovery/desk.css' %}"></head>
+  <body>
+    <header>
+      <nav class="wrap"><a class="brand" href="{% url 'desk' %}"><span class="mark" aria-hidden="true">↺</span>Recover<span>AI</span></a><span class="navrule"></span><span class="navtitle">Operations</span>
+        <div class="navtools">{% if user.is_authenticated %}
+          {% if gateway %}<span class="env"><i></i>{{ gateway|capfirst }}</span>
+          {% endif %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+            <button class="plain">Sign out</button>
+          </form>
+        {% endif %}</div>
+      </nav>
+    </header>
+    <main class="wrap">{% if messages %}
+      {% for m in messages %}
+        <div role="alert" class="notice">{{ m }}</div>
+      {% endfor %}{% endif %}
+      {% block content %}
+      {% endblock %}</main>
+  </body>
+</html>

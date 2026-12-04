@@ -1,0 +1,20 @@
+{% extends "recovery/base.html" %}
+{% block title %}New case{% endblock %}
+{% block content %}
+  <a class="back" href="/">← Recovery desk</a>
+  <div class="heading compact">
+    <div>
+      <div class="eyebrow">Case intake</div>
+      <h1>New recovery case</h1>
+      <p>Enter the failed payment and the permissions on file.</p>
+    </div>
+  </div>
+  <form class="box intake" method="post">{% csrf_token %}{{ form.non_field_errors }}<div class="fields">{% for f in form %}
+    <div class="{% if f.field.widget.input_type == 'checkbox' %}check{% endif %}">{% if f.field.widget.input_type == 'checkbox' %}{{ f }} {{ f.label_tag }}{% else %}{{ f.label_tag }} {{ f }}{% endif %}{{ f.errors }}{% if f.help_text %}<small>{{ f.help_text }}</small>
+    {% endif %}</div>
+  {% endfor %}</div>
+    <div class="actions">
+      <button class="btn primary">Create and evaluate</button>
+      <a class="btn" href="/">Cancel</a></div>
+  </form>
+{% endblock %}
